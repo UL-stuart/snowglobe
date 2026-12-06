@@ -174,7 +174,16 @@ class Database:
         self.con.commit()
 
     async def wait(self):
-        async for changes in watchfiles.awatch(self.path):
+        # Watch the directory, not just the database file. On macOS, FSEvents
+        # only reports a change to a file when the writer closes it, and the
+        # UI server keeps its connection open, so a watch on the .db file
+        # alone never fires. SQLite's -journal (or -wal) file next to the
+        # database changes on every commit, so match those too.
+        db_name = os.path.basename(self.path)
+        async for changes in watchfiles.awatch(
+            os.path.dirname(self.path),
+            watch_filter=lambda change, path: os.path.basename(path).startswith(db_name),
+        ):
             break
 
     def __del__(self):
