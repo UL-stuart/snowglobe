@@ -25,6 +25,53 @@ For GPU support:
 CMAKE_ARGS="-DGGML_CUDA=on" pip install llm-snowglobe
 ```
 
+### macOS: run with Python and a remote LLM
+
+The Docker setup needs Linux and an NVIDIA GPU. On a Mac, `docker_setup.sh` fails because macOS group ID 20 is already taken inside the Ubuntu image, and Docker Desktop has no `nvidia` runtime. Run Snow Globe directly with Python instead, and point it at the OpenAI API.
+
+A remote model also avoids memory limits. The default local model (Mistral 7B) with its 32k-token context needs about 9 GB of GPU memory, more than an 8 GB Mac can give it.
+
+**1. Install.** You need Python 3.11 or newer. From the repository root:
+
+```
+python3.12 -m venv .venv
+.venv/bin/pip install -e .
+```
+
+The install builds `llama-cpp-python` from source, so it takes a few minutes. It uses Metal on Apple Silicon.
+
+**2. Set your OpenAI API key** in the shell where you run Snow Globe:
+
+```
+export OPENAI_API_KEY=your0key0here
+```
+
+**3. Make a local game config.** The configs in `config/` use container paths such as `/data/snowglobe/`. Make a copy that keeps game data in the repository's `data/` folder and uses OpenAI:
+
+```
+mkdir -p data logs
+sed -e "s#^data_directory: .*#data_directory: $PWD/data/#" \
+    -e "s#^game_id_file: .*#game_id_file: $PWD/data/game.id\nsource: openai\nmodel: gpt-4o#" \
+    config/game.yaml > data/game.local.yaml
+```
+
+`data/` and `logs/` are in `.gitignore`, so local configs and game files stay out of git. Use `config/WoTRM.yaml` in place of `config/game.yaml` to play the Whiskey on the Rocks scenario.
+
+**4. Start the game, then the web server,** in two terminals. Start the game first. It writes `data/game.id`, and the server needs that file.
+
+```
+.venv/bin/snowglobe_game   -c data/game.local.yaml -l logs/snowglobe.log
+.venv/bin/snowglobe_server -c data/game.local.yaml -l logs/snowglobe-ui.log
+```
+
+Open `http://localhost:8000` and log in with the `ioid` of the human player in the config (`777778` in both bundled scenarios). The browser page connects to whichever game was running when it loaded, so reload it after you restart the game.
+
+**HAIwire.** The AI incident response exercise runs in the terminal and needs no config or server:
+
+```
+.venv/bin/python examples/haiwire.py --source openai --model gpt-4o
+```
+
 ## AI Simulations
 
 After installation, you can simulate a tabletop exercise about an AI incident response.
