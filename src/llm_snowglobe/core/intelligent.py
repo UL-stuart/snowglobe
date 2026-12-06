@@ -158,6 +158,10 @@ class Intelligent:
     async def return_from_ai(self, prompt, variables, max_tries=64, bind=None):
         llm = self.llm.llm.bind(**self.llm.bound)
         if bind is not None:
+            # OpenAI and Azure reject more than 4 stop sequences. A chat with
+            # several advisors produces one per participant, so cap it.
+            if self.llm.source in ["openai", "azure"] and len(bind.get("stop") or []) > 4:
+                bind = {**bind, "stop": list(bind["stop"])[:4]}
             llm = llm.bind(**bind)
         chain = prompt | llm
         if self.verbosity >= 4:
