@@ -2,3 +2,4 @@
 logs
 data
 secrets
+__pycache__/
