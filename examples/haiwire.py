@@ -17,7 +17,8 @@
 import os
 import csv
 import random
-import llm_snowglobe as snowglobe
+import argparse
+import llm_snowglobe.core as snowglobe
 
 def load_csv(path):
     # Load a CSV file as a list of dictionaries
@@ -34,10 +35,15 @@ class HAIwire(snowglobe.Control):
                  incident_path=os.path.join(os.path.dirname(__file__),
                                             'haiwire_files', 'incidents.csv'),
                  inject_path=os.path.join(os.path.dirname(__file__),
-                                          'haiwire_files', 'injects.csv')):
-        super().__init__()
+                                          'haiwire_files', 'injects.csv'),
+                 source=None, model=None):
+        # AI-only game: no human players, so no database is needed.
+        super().__init__(database=None, verbosity=2, name='Control',
+                         source=source, model=model)
 
         self.player = snowglobe.Player(
+            database=None,
+            verbosity=2,
             llm=self.llm,
             name='Incident Response Team',
             persona='the management of a technology company')
@@ -105,5 +111,9 @@ class HAIwire(snowglobe.Control):
 
 
 if __name__ == '__main__':
-    sim = HAIwire()
+    parser = argparse.ArgumentParser(description='HAIwire AI incident response exercise')
+    parser.add_argument('--source', help="LLM source: 'llamacpp' (default), 'openai' or 'azure'")
+    parser.add_argument('--model', help="model name, e.g. 'gpt-4o' for --source openai")
+    args = parser.parse_args()
+    sim = HAIwire(source=args.source, model=args.model)
     sim.run()
